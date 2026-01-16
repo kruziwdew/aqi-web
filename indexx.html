@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air Quality Checker</title>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+    }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #020617;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+
+    #loader img {
+      width: 120px;
+      margin-bottom: 15px;
+      animation: pulse 1.5s infinite;
+    }
+    #loader p {
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+.container {
+  background: #111827;
+  padding: 25px;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .search {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #22c55e;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #16a34a;
+    }
+
+    .result {
+      margin-top: 20px;
+      display: none;
+      background: #020617;
+      padding: 16px;
+      border-radius: 12px;
+    }
+
+    .aqi {
+      font-size: 22px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .good { color: #22c55e; }
+    .fair { color: #84cc16; }
+    .moderate { color: #facc15; }
+    .poor { color: #fb923c; }
+    .verypoor { color: #ef4444; }
+
+    .pollutants p {
+      font-size: 13px;
+      color: #d1d5db;
+      margin: 4px 0;
+    }
+
+    .advice {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #9ca3af;
+    }
+
+    .whatsapp {
+      display: block;
+      margin-top: 15px;
+      text-align: center;
+      background: #25D366;
+      color: #000;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+    /* Loading Screen */
+#loader {
+  position: fixed;
+  inset: 0;
+  background: #020617;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+#loader img {
+  width: 120px;
+  margin-bottom: 15px;
+  animation: pulse 1.5s infinite;
+}
+
+#loader p {
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.7; }
+}
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Air Quality Checker</h1>
+    <p class="subtitle">Scan QR • Search area • Know your air</p>
+
+    <div class="search">
+      <input id="cityInput" type="text" placeholder="Enter city or area" />
+      <button onclick="getAQI()">Check</button>
+    </div>
+
+    <div class="result" id="resultBox">
+      <div class="aqi" id="aqiStatus"></div>
+
+      <div class="pollutants" id="pollutants"></div>
+
+      <div class="advice" id="advice"></div>
+
+      <a id="whatsappShare" class="whatsapp" target="_blank">
+        Share on WhatsApp
+      </a>
+    </div>
+  </div>
+
+<script>
+const API_KEY = "YOUR_API_KEY";
+
+function getAQIStatus(aqi) {
+  const map = {
+    1: { text: "Good", class: "good", advice: "Air quality is excellent. Enjoy outdoor activities." },
+    2: { text: "Fair", class: "fair", advice: "Sensitive individuals should reduce prolonged outdoor exertion." },
+    3: { text: "Moderate", class: "moderate", advice: "People with respiratory issues should limit outdoor exposure." },
+    4: { text: "Poor", class: "poor", advice: "Avoid outdoor activities. Wear masks if necessary." },
+    5: { text: "Very Poor", class: "verypoor", advice: "Health alert! Stay indoors and use air purifiers." }
+  };
+  return map[aqi];
+}
+
+async function getAQI() {
+  const city = document.getElementById("cityInput").value.trim();
+  if (!city) return alert("Enter a city name");
+
+  try {
+    // Geocoding
+    const geoRes = await fetch(
+      `https://api.openweathermap.org/geo/1.0/direct?q=${city}&limit=1&appid=${API_KEY}`
+    );
+    const geoData = await geoRes.json();
+    if (!geoData[0]) throw "Location not found";
+
+    const { lat, lon } = geoData[0];
+
+    // AQI Data
+    const aqiRes = await fetch(
+      `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`
+    );
+    const aqiData = (await aqiRes.json()).list[0];
+
+    const status = getAQIStatus(aqiData.main.aqi);
+
+    document.getElementById("aqiStatus").innerHTML =
+      `AQI Status: <span class="${status.class}">${status.text}</span>`;
+
+    document.getElementById("pollutants").innerHTML = `
+      <p>PM2.5: ${aqiData.components.pm2_5} µg/m³</p>
+      <p>PM10: ${aqiData.components.pm10} µg/m³</p>
+      <p>NO₂: ${aqiData.components.no2} µg/m³</p>
+      <p>O₃: ${aqiData.components.o3} µg/m³</p>
+    `;
+
+    document.getElementById("advice").innerText = status.advice;
+
+    document.getElementById("whatsappShare").href =
+      `https://wa.me/?text=Air%20Quality%20in%20${city}%20is%20${status.text}`;
+
+    document.getElementById("resultBox").style.display = "block";
+
+  } catch (err) {
+    alert("Could not fetch AQI data");
+  }
+}
+// Hide loader after page load
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    document.getElementById("loader").style.display = "none";
+  }, 1800); // time in milliseconds
+});
+
+</script>
+
+</body>
+</html>
