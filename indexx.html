@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Air Quality Checker</title>
+<div id="loader">
+  <img src="purifexx-logo.png" alt="Company Logo" />
+  <p>Checking your air quality...</p>
+</div>
 
   <style>
     body {
@@ -204,12 +208,15 @@ async function getAQI() {
   if (!city) return alert("Enter a city name");
 
   try {
-    // Geocoding
+    // Geocoding limited to Pakistan
     const geoRes = await fetch(
-      `https://api.openweathermap.org/geo/1.0/direct?q=${city}&limit=1&appid=${API_KEY}`
+      `https://api.openweathermap.org/geo/1.0/direct?q=${city},PK&limit=1&appid=${API_KEY}`
     );
     const geoData = await geoRes.json();
-    if (!geoData[0]) throw "Location not found";
+    if (!geoData[0]) {
+      alert("City not found. Try: Lahore, Karachi, Islamabad...");
+      return;
+    }
 
     const { lat, lon } = geoData[0];
 
@@ -239,9 +246,11 @@ async function getAQI() {
     document.getElementById("resultBox").style.display = "block";
 
   } catch (err) {
-    alert("Could not fetch AQI data");
+    alert("Could not fetch AQI data. Check your internet/API key.");
+    console.error(err);
   }
 }
+
 // Hide loader after page load
 window.addEventListener("load", () => {
   setTimeout(() => {
